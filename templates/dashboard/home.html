@@ -1,0 +1,207 @@
+{% extends 'base_public.html' %}
+{% load static %}
+
+{% block title %}GeoSync | Intelligent Geospatial Data Harmonization System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="gs-hero gs-hero-grid py-5">
+  <div class="container py-4 py-lg-5">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <div class="gs-pill-badge mb-3">
+          <i class="bi bi-shield-check"></i> Smart India Hackathon SIH26013 Prototype
+        </div>
+        <h1 class="display-5 fw-bold text-white mb-3">
+          Automated Integration &amp; Harmonization of Multi-Source Urban Geospatial Data
+        </h1>
+        <p class="lead text-light opacity-75 mb-4">
+          <strong>GeoSync</strong> unifies fragmented municipal surveys, revenue cadastres, and GeoJSON spatial layers into a standardized, conflict-checked urban land record registry—built with Python, Django, Pandas, and Leaflet.js.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          {% if user.is_authenticated %}
+            <a href="{% url 'dashboard:index' %}" class="btn btn-info btn-lg fw-semibold px-4 text-dark">
+              <i class="bi bi-speedometer2 me-2"></i>Launch GIS Workspace
+            </a>
+            <a href="{% url 'landrecords:map' %}" class="btn btn-outline-light btn-lg px-4">
+              <i class="bi bi-map me-2"></i>Explore GIS Map
+            </a>
+          {% else %}
+            <a href="{% url 'accounts:register' %}" class="btn btn-info btn-lg fw-semibold px-4 text-dark">
+              <i class="bi bi-person-plus-fill me-2"></i>Create Operator Account
+            </a>
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-lg px-4">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Platform
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="p-4 rounded-4" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(8px);">
+          <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom border-secondary border-opacity-25">
+            <img src="{% static 'img/geosync-logo.svg' %}" alt="GeoSync" width="44" height="44">
+            <div>
+              <div class="fw-bold text-white fs-5">Problem Statement SIH26013</div>
+              <div class="small text-info">Ministry of Rural Development (Academic Prototype)</div>
+            </div>
+          </div>
+          <div class="row g-3 text-center">
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background: rgba(11, 31, 58, 0.7);">
+                <div class="fs-3 fw-bold text-info">{{ stats.datasets_count }}</div>
+                <div class="small text-light opacity-75">Source Datasets</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background: rgba(11, 31, 58, 0.7);">
+                <div class="fs-3 fw-bold text-white">{{ stats.parcels_count }}</div>
+                <div class="small text-light opacity-75">Harmonized Parcels</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background: rgba(11, 31, 58, 0.7);">
+                <div class="fs-3 fw-bold text-white">{{ stats.jobs_count }}</div>
+                <div class="small text-light opacity-75">Pipeline Runs</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background: rgba(11, 31, 58, 0.7);">
+                <div class="fs-3 fw-bold text-success">{{ stats.conflicts_resolved }}</div>
+                <div class="small text-light opacity-75">Conflicts Resolved</div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 small text-light opacity-75">
+            <i class="bi bi-info-circle text-info me-1"></i>
+            Uses synthetic demonstration datasets only; does not perform legal title verification.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Problem Statement Overview -->
+<section id="overview" class="py-5 bg-white border-bottom">
+  <div class="container py-3">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-6">
+        <span class="text-uppercase fw-bold text-primary small">Problem Statement Overview</span>
+        <h2 class="fw-bold mt-1 mb-3" style="color: #0B1F3A;">Bridging Fragmented Urban Land Records</h2>
+        <p class="text-muted">
+          Urban land data is commonly maintained across disconnected departments—municipal property tax sheets, revenue survey registers, and GIS boundary shapefiles or GeoJSON layers. Differences in column names, area units (sq. ft., acres, sq. m.), coordinate accuracy, and parcel identifiers create costly inconsistencies.
+        </p>
+        <p class="text-muted mb-0">
+          <strong>GeoSync</strong> provides an automated harmonization pipeline built with <strong>Pandas</strong> and <strong>Django ORM</strong> that normalizes schemas, validates geographic coordinates, flags conflicting source records, and consolidates clean datasets for interactive GIS inspection.
+        </p>
+      </div>
+      <div class="col-lg-6">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="gs-card p-3 h-100">
+              <i class="bi bi-file-earmark-spreadsheet fs-3 text-primary mb-2 d-block"></i>
+              <h6 class="fw-bold">Multi-Format Ingestion</h6>
+              <p class="small text-muted mb-0">Ingests heterogeneous CSV tables and GeoJSON FeatureCollections with automated header detection.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="gs-card p-3 h-100">
+              <i class="bi bi-intersect fs-3 text-info mb-2 d-block"></i>
+              <h6 class="fw-bold">Conflict Intelligence</h6>
+              <p class="small text-muted mb-0">Identifies duplicate parcel IDs, area mismatches, missing fields, and coordinate anomalies.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="gs-card p-3 h-100">
+              <i class="bi bi-map-fill fs-3 text-success mb-2 d-block"></i>
+              <h6 class="fw-bold">OpenStreetMap GIS</h6>
+              <p class="small text-muted mb-0">Visualizes parcel polygons and point centroids across toggleable dataset layers in Leaflet.js.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="gs-card p-3 h-100">
+              <i class="bi bi-cloud-download fs-3 text-warning mb-2 d-block"></i>
+              <h6 class="fw-bold">Standardized Exports</h6>
+              <p class="small text-muted mb-0">Exports consolidated parcel registries into clean CSV tables and standard GeoJSON layers.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Core Modules & Benefits -->
+<section id="features" class="py-5" style="background-color: #F4F7FA;">
+  <div class="container py-3">
+    <div class="text-center mb-5">
+      <span class="text-uppercase fw-bold text-primary small">Platform Capabilities</span>
+      <h2 class="fw-bold mt-1" style="color: #0B1F3A;">Key Features &amp; Operational Benefits</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="gs-card p-4 h-100">
+          <div class="gs-stat-icon bg-primary bg-opacity-10 text-primary mb-3"><i class="bi bi-columns-gap"></i></div>
+          <h5 class="fw-bold">Schema &amp; Unit Standardization</h5>
+          <p class="small text-muted mb-0">Maps diverse aliases like <code>plot_id</code>, <code>khasra_no</code>, and <code>area_sqft</code> into unified metric attributes automatically.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="gs-card p-4 h-100">
+          <div class="gs-stat-icon bg-danger bg-opacity-10 text-danger mb-3"><i class="bi bi-shield-exclamation"></i></div>
+          <h5 class="fw-bold">Audit-Ready Conflict Review</h5>
+          <p class="small text-muted mb-0">Presents side-by-side multi-source discrepancies so analysts can document technical conflict resolutions.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="gs-card p-4 h-100">
+          <div class="gs-stat-icon bg-info bg-opacity-10 text-info mb-3"><i class="bi bi-graph-up-arrow"></i></div>
+          <h5 class="fw-bold">Real-Time Analytics</h5>
+          <p class="small text-muted mb-0">Interactive Chart.js breakdowns of land use, source coverage, conflict severity, and processing success rates.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section id="workflow" class="py-5 bg-white">
+  <div class="container py-3">
+    <div class="text-center mb-5">
+      <span class="text-uppercase fw-bold text-primary small">Harmonization Pipeline</span>
+      <h2 class="fw-bold mt-1" style="color: #0B1F3A;">How GeoSync Works</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-3">
+        <div class="p-4 border rounded-4 h-100 bg-light">
+          <span class="badge gs-btn-navy mb-2">Step 01</span>
+          <h6 class="fw-bold">Upload &amp; Validate</h6>
+          <p class="small text-muted mb-0">Upload multi-source CSV or GeoJSON files and inspect automatic schema detection and record previews.</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="p-4 border rounded-4 h-100 bg-light">
+          <span class="badge gs-btn-navy mb-2">Step 02</span>
+          <h6 class="fw-bold">Harmonize with Pandas</h6>
+          <p class="small text-muted mb-0">Standardize column names, normalize land-use classes, convert area units to m², and validate coordinates.</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="p-4 border rounded-4 h-100 bg-light">
+          <span class="badge gs-btn-navy mb-2">Step 03</span>
+          <h6 class="fw-bold">Resolve Conflicts</h6>
+          <p class="small text-muted mb-0">Review flagged duplicates, missing boundaries, or cross-source area mismatches in the Conflict Queue.</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="p-4 border rounded-4 h-100 bg-light">
+          <span class="badge gs-btn-navy mb-2">Step 04</span>
+          <h6 class="fw-bold">Map &amp; Export</h6>
+          <p class="small text-muted mb-0">Visualize consolidated parcels on OpenStreetMap layers and export clean CSV or GeoJSON outputs.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

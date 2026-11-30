@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Resolve Conflict: {{ conflict.parcel_identifier }} | GeoSync{% endblock %}
+{% block page_heading %}Conflict Review: {{ conflict.parcel_identifier }}{% endblock %}
+{% block page_subheading %}{{ conflict.get_conflict_type_display }} &middot; Severity: {{ conflict.severity }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'landrecords:conflicts' %}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back to Conflict Queue
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="gs-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Conflict Diagnostic Details</h6>
+      <table class="table table-sm small">
+        <tr><th class="text-muted">Parcel Identifier</th><td class="fw-bold">{{ conflict.parcel_identifier }}</td></tr>
+        <tr><th class="text-muted">Conflict Type</th><td><span class="badge badge-soft-navy">{{ conflict.get_conflict_type_display }}</span></td></tr>
+        <tr><th class="text-muted">Severity</th><td><span class="badge badge-soft-danger">{{ conflict.severity }}</span></td></tr>
+        <tr><th class="text-muted">Current Status</th><td>{{ conflict.get_status_display }}</td></tr>
+        <tr><th class="text-muted">Description</th><td>{{ conflict.description }}</td></tr>
+      </table>
+
+      <h6 class="fw-bold mt-4 mb-2">Source Value Comparison</h6>
+      <pre class="p-3 bg-light border rounded-3 small mb-0">{{ conflict.source_values_json|pprint }}</pre>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="gs-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Resolution Decision</h6>
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Update Status</label>
+          {{ form.status }}
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">Technical Resolution Notes</label>
+          {{ form.resolution_notes }}
+        </div>
+        <button type="submit" class="btn gs-btn-navy px-4">
+          <i class="bi bi-check-circle me-1"></i>Save Resolution
+        </button>
+      </form>
+      <div class="mt-4 p-3 rounded-3 bg-light border small text-muted">
+        <i class="bi bi-shield-check me-1"></i>
+        Note: Resolving conflicts updates technical harmonization metadata only and does not claim legal ownership verification.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

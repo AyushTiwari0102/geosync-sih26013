@@ -1,0 +1,75 @@
+{% extends 'base_public.html' %}
+
+{% block title %}Register Operator | GeoSync{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+      <div class="gs-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <span class="badge badge-soft-info px-3 py-2 mb-2">Role-Based Workspace Access</span>
+          <h3 class="fw-bold" style="color: #0B1F3A;">Create GeoSync Account</h3>
+          <p class="text-muted small mb-0">Register as a GIS Analyst, Land Records Officer, or Data Reviewer.</p>
+        </div>
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">First Name</label>
+              {{ form.first_name }}
+              {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Last Name</label>
+              {{ form.last_name }}
+              {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Username</label>
+              {{ form.username }}
+              {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email Address</label>
+              {{ form.email }}
+              {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Operational Role</label>
+              {{ form.role }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Department / Unit</label>
+              {{ form.department }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Password</label>
+              {{ form.password1 }}
+              {% if form.password1.errors %}<div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Confirm Password</label>
+              {{ form.password2 }}
+              {% if form.password2.errors %}<div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+
+          <button type="submit" class="btn gs-btn-navy w-100 py-2 mt-4">
+            <i class="bi bi-person-check-fill me-1"></i> Register &amp; Enter Dashboard
+          </button>
+        </form>
+
+        <div class="text-center mt-4 small text-muted">
+          Already registered? <a href="{% url 'accounts:login' %}" class="fw-semibold text-decoration-none">Sign in here</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

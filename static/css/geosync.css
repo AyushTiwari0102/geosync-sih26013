@@ -1,0 +1,306 @@
+:root {
+  --gs-navy-950: #071528;
+  --gs-navy-900: #0B1F3A;
+  --gs-navy-800: #132E53;
+  --gs-navy-700: #1C4172;
+  --gs-blue-600: #1D4ED8;
+  --gs-sky-500: #0EA5E9;
+  --gs-bg-light: #F4F7FA;
+  --gs-surface: #FFFFFF;
+  --gs-border: #E2E8F0;
+  --gs-text-main: #0F172A;
+  --gs-text-muted: #64748B;
+  --gs-sidebar-width: 264px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--gs-bg-light);
+  color: var(--gs-text-main);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, .brand-font {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  letter-spacing: -0.015em;
+}
+
+/* Workspace Layout */
+.gs-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.gs-sidebar {
+  width: var(--gs-sidebar-width);
+  background: linear-gradient(180deg, var(--gs-navy-950) 0%, var(--gs-navy-900) 60%, var(--gs-navy-800) 100%);
+  color: #E2E8F0;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 1030;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.25s ease;
+}
+
+.gs-sidebar-brand {
+  padding: 1.25rem 1.25rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: #FFFFFF;
+}
+
+.gs-sidebar-brand img {
+  width: 38px;
+  height: 38px;
+}
+
+.gs-brand-title {
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+
+.gs-brand-sub {
+  font-size: 0.7rem;
+  color: #93C5FD;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.gs-nav-section {
+  padding: 1rem 0.85rem 0.25rem;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7DD3FC;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.gs-nav {
+  list-style: none;
+  padding: 0 0.75rem;
+  margin: 0;
+}
+
+.gs-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.55rem;
+  color: #CBD5E1;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 0.2rem;
+  transition: all 0.18s ease;
+}
+
+.gs-nav-link i {
+  font-size: 1.05rem;
+  opacity: 0.9;
+}
+
+.gs-nav-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+.gs-nav-link.active {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.25), rgba(29, 78, 216, 0.35));
+  color: #FFFFFF;
+  border-left: 3px solid #38BDF8;
+  font-weight: 600;
+}
+
+.gs-sidebar-footer {
+  margin-top: auto;
+  padding: 1rem 1rem 1.2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(7, 21, 40, 0.45);
+}
+
+.gs-main {
+  margin-left: var(--gs-sidebar-width);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gs-topbar {
+  background: var(--gs-surface);
+  border-bottom: 1px solid var(--gs-border);
+  padding: 0.85rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.gs-content {
+  padding: 1.6rem 1.75rem 2.5rem;
+  flex: 1;
+}
+
+/* Cards & Metrics */
+.gs-card {
+  background: var(--gs-surface);
+  border: 1px solid var(--gs-border);
+  border-radius: 0.85rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.gs-card:hover {
+  box-shadow: 0 6px 18px rgba(11, 31, 58, 0.06);
+}
+
+.gs-stat-card {
+  padding: 1.2rem 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.gs-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.gs-stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--gs-navy-900);
+  line-height: 1.15;
+}
+
+.gs-stat-label {
+  font-size: 0.82rem;
+  color: var(--gs-text-muted);
+  font-weight: 500;
+}
+
+/* Tables */
+.gs-table th {
+  background-color: #F8FAFC;
+  color: #334155;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  border-bottom: 1px solid var(--gs-border);
+  padding: 0.85rem 0.9rem;
+}
+
+.gs-table td {
+  vertical-align: middle;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.88rem;
+  border-color: #F1F5F9;
+}
+
+/* Public Hero */
+.gs-hero {
+  background-color: #0B1F3A;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px),
+    radial-gradient(circle at top right, #1D4ED8 0%, #0B1F3A 55%, #071528 100%);
+  background-size: 32px 32px, 32px 32px, 100% 100%;
+  color: #FFFFFF;
+  position: relative;
+  overflow: hidden;
+}
+
+.gs-hero-grid {
+  /* Maintained as semantic modifier class; pattern is layered on .gs-hero */
+  position: relative;
+}
+
+.form-select {
+  white-space: nowrap;
+}
+
+.btn {
+  white-space: nowrap;
+}
+
+.gs-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #BAE6FD;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.gs-btn-navy {
+  background-color: var(--gs-navy-900);
+  border-color: var(--gs-navy-900);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.gs-btn-navy:hover {
+  background-color: var(--gs-navy-800);
+  border-color: var(--gs-navy-800);
+  color: #FFFFFF;
+}
+
+.gs-demo-banner {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1E3A8A;
+  border-radius: 0.65rem;
+  padding: 0.65rem 1rem;
+  font-size: 0.83rem;
+}
+
+.leaflet-container {
+  font-family: 'Inter', sans-serif;
+  border-radius: 0.75rem;
+}
+
+/* Badges */
+.badge-soft-success { background: #DCFCE7; color: #166534; }
+.badge-soft-warning { background: #FEF3C7; color: #92400E; }
+.badge-soft-danger  { background: #FEE2E2; color: #991B1B; }
+.badge-soft-info    { background: #E0F2FE; color: #075985; }
+.badge-soft-navy    { background: #E2E8F0; color: #0B1F3A; }
+
+/* Responsive Sidebar */
+@media (max-width: 991.98px) {
+  .gs-sidebar {
+    transform: translateX(-100%);
+  }
+  .gs-sidebar.show {
+    transform: translateX(0);
+  }
+  .gs-main {
+    margin-left: 0;
+  }
+}

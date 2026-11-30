@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}Data Harmonization Engine | GeoSync{% endblock %}
+{% block page_heading %}Data Harmonization Engine &amp; Results{% endblock %}
+{% block page_subheading %}Standardize schemas, validate coordinates, detect cross-source conflicts, and export consolidated datasets{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Left: Dataset Selection & Pipeline Execution -->
+  <div class="col-lg-5">
+    <div class="gs-card p-4 mb-4">
+      <h6 class="fw-bold mb-1">Select Datasets to Harmonize</h6>
+      <p class="small text-muted mb-3">Choose two or more sources to run cross-source comparison and schema consolidation.</p>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="list-group mb-3">
+          {% for ds in datasets %}
+            <label class="list-group-item d-flex align-items-start gap-2 cursor-pointer">
+              <input class="form-check-input mt-1" type="checkbox" name="dataset_ids" value="{{ ds.id }}" checked>
+              <div class="flex-grow-1">
+                <div class="d-flex justify-content-between">
+                  <strong class="small">{{ ds.name }}</strong>
+                  <span class="badge badge-soft-navy">{{ ds.source_type }}</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.76rem;">
+                  {{ ds.source_name }} &middot; {{ ds.record_count }} records &middot; {{ ds.status }}
+                </div>
+              </div>
+            </label>
+          {% empty %}
+            <div class="text-muted small py-3">No validated datasets available. Upload datasets first.</div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn gs-btn-navy w-100 py-2" {% if not datasets %}disabled{% endif %}>
+          <i class="bi bi-play-circle-fill me-1"></i> Execute Harmonization Pipeline
+        </button>
+      </form>
+    </div>
+
+    <div class="gs-card p-4">
+      <h6 class="fw-bold mb-3">Recent Processing Logs</h6>
+      <div class="small" style="max-height: 280px; overflow-y: auto;">
+        {% for log in recent_logs %}
+          <div class="border-bottom py-2">
+            <div class="d-flex justify-content-between">
+              <strong class="{% if log.level == 'SUCCESS' %}text-success{% elif log.level == 'ERROR' %}text-danger{% else %}text-navy{% endif %}">
+                [{{ log.level }}] {{ log.step_name }}
+              </strong>
+              <span class="text-muted" style="font-size: 0.72rem;">{{ log.created_at|date:"H:i:s" }}</span>
+            </div>
+            <div class="text-muted mt-1">{{ log.message }}</div>
+          </div>
+        {% empty %}
+          <div class="text-muted">No logs recorded yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Harmonization Results & Export -->
+  <div class="col-lg-7">
+    {% if active_job %}
+      <div class="gs-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+          <div>
+            <span class="badge badge-soft-success mb-1">{{ active_job.status }}</span>
+            <h5 class="fw-bold mb-0">Harmonization Results: {{ active_job.job_code }}</h5>
+            <small class="text-muted">{{ active_job.summary_notes }}</small>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{% url 'datasets:export_csv' %}?job_id={{ active_job.id }}" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-filetype-csv me-1"></i>Export CSV
+            </a>
+            <a href="{% url 'datasets:export_geojson' %}?job_id={{ active_job.id }}" class="btn btn-sm btn-outline-success">
+              <i class="bi bi-filetype-json me-1"></i>Export GeoJSON
+            </a>
+          </div>
+        </div>
+
+        <div class="row g-3 text-center">
+          <div class="col-md-4 col-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="fs-4 fw-bold text-navy">{{ active_job.total_original_records }}</div>
+              <div class="small text-muted">Original Records</div>
+            </div>
+          </div>
+          <div class="col-md-4 col-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="fs-4 fw-bold text-success">{{ active_job.valid_records }}</div>
+              <div class="small text-muted">Valid Records</div>
+            </div>
+          </div>
+          <div class="col-md-4 col-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="fs-4 fw-bold text-warning">{{ active_job.duplicate_records }}</div>
+              <div class="small text-muted">Duplicate Records</div>
+            </div>
+          </div>
+          <div class="col-md-4 col-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="fs-4 fw-bold text-danger">{{ active_job.invalid_records }}</div>
+              <div class="small text-muted">Invalid Records</div>
+            </div>
+          </div>
+          <div class="col-md-4 col-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="fs-4 fw-bold text-danger">{{ active_job.conflicting_records }}</div>
+              <div class="small text-muted">Conflicting Records</div>
+            </div>
+          </div>
+          <div class="col-md-4 col-6">
+            <div class="p-3 rounded-3" style="background: #EFF6FF; border: 1px solid #BFDBFE;">
+              <div class="fs-4 fw-bold text-primary">{{ active_job.consolidated_records }}</div>
+              <div class="small text-primary fw-semibold">Consolidated Records</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+          <a href="{% url 'landrecords:conflicts' %}" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-exclamation-triangle me-1"></i>Review Flagged Conflicts
+          </a>
+          <a href="{% url 'landrecords:list' %}" class="btn btn-sm gs-btn-navy">
+            <i class="bi bi-table me-1"></i>View Consolidated Land Records
+          </a>
+        </div>
+      </div>
+    {% else %}
+      <div class="gs-card p-5 text-center text-muted mb-4">
+        <i class="bi bi-diagram-3 fs-1 text-primary mb-2 d-block"></i>
+        <h6 class="fw-bold text-navy">Ready to Harmonize</h6>
+        <p class="small mb-0">Select your uploaded datasets on the left and click <strong>Execute Harmonization Pipeline</strong>.</p>
+      </div>
+    {% endif %}
+
+    <div class="gs-card p-4">
+      <h6 class="fw-bold mb-3">Previous Harmonization Runs</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Job Code</th>
+              <th>Orig</th>
+              <th>Cons</th>
+              <th>Conf</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for j in jobs %}
+              <tr>
+                <td class="fw-semibold text-nowrap">{{ j.job_code }}</td>
+                <td>{{ j.total_original_records }}</td>
+                <td>{{ j.consolidated_records }}</td>
+                <td>{{ j.conflicting_records }}</td>
+                <td><span class="badge badge-soft-success">{{ j.status }}</span></td>
+                <td class="text-end">
+                  <a href="?job_id={{ j.id }}" class="btn btn-sm btn-outline-secondary py-0 px-2">Inspect</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-3">No previous jobs.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

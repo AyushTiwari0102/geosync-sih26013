@@ -1,0 +1,171 @@
+{
+  "type": "FeatureCollection",
+  "name": "Urban_GIS_Sample_Parcel_Boundaries",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-101",
+        "survey_id": "KH-101/A",
+        "area_sqm": 500.0,
+        "category": "Residential",
+        "locality": "Ward 01 - Central"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7681, 31.2239], [75.7689, 31.2239], [75.7689, 31.2243], [75.7681, 31.2243], [75.7681, 31.2239]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-102",
+        "survey_id": "KH-102/B",
+        "area_sqm": 505.0,
+        "category": "Commercial",
+        "locality": "Ward 01 - Central"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7689, 31.2246], [75.7696, 31.2246], [75.7696, 31.2250], [75.7689, 31.2250], [75.7689, 31.2246]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-105",
+        "survey_id": "KH-105/A",
+        "area_sqm": 752.5,
+        "category": "Mixed Use",
+        "locality": "Ward 02 - Market"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7714, 31.2266], [75.7722, 31.2266], [75.7722, 31.2272], [75.7714, 31.2272], [75.7714, 31.2266]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-107",
+        "survey_id": "KH-107/D",
+        "area_sqm": 1114.8,
+        "category": "Institutional",
+        "locality": "Ward 03 - Civic"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7730, 31.2279], [75.7740, 31.2279], [75.7740, 31.2285], [75.7730, 31.2285], [75.7730, 31.2279]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-109",
+        "survey_id": "KH-109/A",
+        "area_sqm": 668.9,
+        "category": "Commercial",
+        "locality": "Ward 03 - Civic"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7711, 31.2229], [75.7719, 31.2229], [75.7719, 31.2235], [75.7711, 31.2235], [75.7711, 31.2229]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-111",
+        "survey_id": "KH-111/A",
+        "area_sqm": 473.8,
+        "category": "Residential",
+        "locality": "Ward 04 - Industrial"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7730, 31.2215], [75.7738, 31.2215], [75.7738, 31.2221], [75.7730, 31.2221], [75.7730, 31.2215]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-116",
+        "survey_id": "KH-116/A",
+        "area_sqm": 540.0,
+        "category": "Residential",
+        "locality": "Ward 06 - East"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7748, 31.2233], [75.7756, 31.2233], [75.7756, 31.2239], [75.7748, 31.2239], [75.7748, 31.2233]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-123",
+        "survey_id": "KH-123/A",
+        "area_sqm": 890.0,
+        "category": "Institutional",
+        "locality": "Ward 08 - University Corridor"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7660, 31.2250], [75.7669, 31.2250], [75.7669, 31.2256], [75.7660, 31.2256], [75.7660, 31.2250]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-124",
+        "survey_id": "KH-124/B",
+        "area_sqm": 420.0,
+        "category": "Residential",
+        "locality": "Ward 08 - University Corridor"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7652, 31.2260], [75.7659, 31.2260], [75.7659, 31.2265], [75.7652, 31.2265], [75.7652, 31.2260]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-125",
+        "survey_id": "KH-125/C",
+        "area_sqm": 1350.0,
+        "category": "Public Utility",
+        "locality": "Ward 08 - University Corridor"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7670, 31.2270], [75.7679, 31.2270], [75.7679, 31.2277], [75.7670, 31.2277], [75.7670, 31.2270]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-126",
+        "survey_id": "KH-126/A",
+        "area_sqm": 710.0,
+        "category": "Commercial",
+        "locality": "Ward 01 - Central"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[75.7698, 31.2236], [75.7706, 31.2236], [75.7706, 31.2242], [75.7698, 31.2242], [75.7698, 31.2236]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ulpin": "GS-PHG-127",
+        "survey_id": "KH-127/X",
+        "area_sqm": 510.0,
+        "category": "Residential",
+        "locality": "Ward 08 - University Corridor"
+      },
+      "geometry": null
+    }
+  ]
+}

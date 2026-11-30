@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile &amp; Session | GeoSync{% endblock %}
+{% block page_heading %}Operator Profile &amp; Session Management{% endblock %}
+{% block page_subheading %}Manage role metadata and inspect active Django session attributes{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="gs-card p-4">
+      <h5 class="fw-bold mb-3">Update Profile &amp; Operational Role</h5>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">First Name</label>
+            {{ form.first_name }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Last Name</label>
+            {{ form.last_name }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Email</label>
+            {{ form.email }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Operational Role</label>
+            {{ form.role }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Department</label>
+            {{ form.department }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Organization</label>
+            {{ form.organization }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Phone (Optional)</label>
+            {{ form.phone }}
+          </div>
+        </div>
+        <button type="submit" class="btn gs-btn-navy mt-4">
+          <i class="bi bi-check2-circle me-1"></i> Save Profile Changes
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="gs-card p-4">
+      <h5 class="fw-bold mb-3">Active Session Diagnostics</h5>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span class="text-muted">Username</span>
+          <span class="fw-semibold">{{ request.user.username }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span class="text-muted">Session Role</span>
+          <span class="badge badge-soft-info">{{ session_role }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span class="text-muted">Session Key Prefix</span>
+          <code>{{ request.session.session_key|slice:":10" }}...</code>
+        </li>
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span class="text-muted">Login Timestamp</span>
+          <span class="fw-semibold">{{ login_timestamp|slice:":19" }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span class="text-muted">Cookie Operator Hint</span>
+          <code>{{ request.COOKIES.geosync_last_operator|default:"None" }}</code>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

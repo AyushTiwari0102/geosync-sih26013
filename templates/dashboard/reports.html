@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports &amp; Analytics | GeoSync{% endblock %}
+{% block page_heading %}Reports &amp; Geospatial Analytics{% endblock %}
+{% block page_subheading %}Multi-source comparison, conflict distribution, processing success metrics, and downloadable reports{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+  <div class="gs-demo-banner flex-grow-1 mb-0">
+    <i class="bi bi-file-earmark-bar-graph me-1"></i>
+    Metrics summarize actual SQLite database records generated from synthetic demonstration datasets.
+  </div>
+  <a href="{% url 'dashboard:download_report' %}" class="btn gs-btn-navy">
+    <i class="bi bi-download me-1"></i> Download Processing Report (CSV)
+  </a>
+</div>
+
+<!-- Processing Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="gs-card p-3">
+      <div class="small text-muted">Total Original Records</div>
+      <div class="fs-3 fw-bold text-navy">{{ agg.orig|default:0 }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="gs-card p-3">
+      <div class="small text-muted">Valid Coordinate Records</div>
+      <div class="fs-3 fw-bold text-success">{{ agg.valid|default:0 }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="gs-card p-3">
+      <div class="small text-muted">Duplicate Records Caught</div>
+      <div class="fs-3 fw-bold text-warning">{{ agg.dup|default:0 }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="gs-card p-3">
+      <div class="small text-muted">Consolidated Parcels</div>
+      <div class="fs-3 fw-bold text-primary">{{ agg.cons|default:0 }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="gs-card p-4 h-100">
+      <h6 class="fw-bold mb-1">Conflict Distribution by Category</h6>
+      <small class="text-muted d-block mb-3">Breakdown of detected anomalies across harmonization runs</small>
+      <div style="height: 260px;"><canvas id="conflictTypeChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="gs-card p-4 h-100">
+      <h6 class="fw-bold mb-1">Data Source Comparison</h6>
+      <small class="text-muted d-block mb-3">Raw records vs. consolidated parcels vs. flagged conflicts per source</small>
+      <div style="height: 260px;"><canvas id="sourceComparisonChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="gs-card p-4 h-100">
+      <h6 class="fw-bold mb-1">Conflict Resolution Progress</h6>
+      <small class="text-muted d-block mb-3">Open, Under Review, Resolved, and Dismissed conflict states</small>
+      <div style="height: 240px;"><canvas id="conflictStatusChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="gs-card p-4 h-100">
+      <h6 class="fw-bold mb-1">Parcel Verification Status</h6>
+      <small class="text-muted d-block mb-3">Technical harmonization status across the consolidated land registry</small>
+      <div style="height: 240px;"><canvas id="parcelStatusChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Processing History Table -->
+<div class="gs-card p-4">
+  <h6 class="fw-bold mb-3">Harmonization Job History</h6>
+  <div class="table-responsive">
+    <table class="table gs-table mb-0">
+      <thead>
+        <tr>
+          <th>Job Code</th>
+          <th>Status</th>
+          <th>Original</th>
+          <th>Valid</th>
+          <th>Duplicates</th>
+          <th>Invalid</th>
+          <th>Conflicting</th>
+          <th>Consolidated</th>
+          <th>Success Rate</th>
+          <th>Completed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+          <tr>
+            <td class="fw-semibold">{{ job.job_code }}</td>
+            <td><span class="badge badge-soft-success">{{ job.status }}</span></td>
+            <td>{{ job.total_original_records }}</td>
+            <td>{{ job.valid_records }}</td>
+            <td>{{ job.duplicate_records }}</td>
+            <td>{{ job.invalid_records }}</td>
+            <td>{{ job.conflicting_records }}</td>
+            <td class="fw-bold">{{ job.consolidated_records }}</td>
+            <td><span class="fw-semibold text-primary">{{ job.success_rate }}%</span></td>
+            <td class="text-muted small">{{ job.completed_at|date:"d M Y, H:i"|default:"Running" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="10" class="text-center text-muted py-4">No harmonization jobs executed yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  new Chart(document.getElementById('conflictTypeChart'), {
+    type: 'bar',
+    data: {
+      labels: {{ conflict_labels_json|safe }},
+      datasets: [{
+        label: 'Conflicts',
+        data: {{ conflict_counts_json|safe }},
+        backgroundColor: '#DC2626',
+        borderRadius: 6
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+
+  new Chart(document.getElementById('sourceComparisonChart'), {
+    type: 'bar',
+    data: {
+      labels: {{ ds_names_json|safe }},
+      datasets: [
+        { label: 'Raw Records', data: {{ ds_raw_counts_json|safe }}, backgroundColor: '#0B1F3A', borderRadius: 4 },
+        { label: 'Consolidated', data: {{ ds_consolidated_counts_json|safe }}, backgroundColor: '#0EA5E9', borderRadius: 4 },
+        { label: 'Conflicts', data: {{ ds_conflict_counts_json|safe }}, backgroundColor: '#F59E0B', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+
+  new Chart(document.getElementById('conflictStatusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ status_labels_json|safe }},
+      datasets: [{
+        data: {{ status_counts_json|safe }},
+        backgroundColor: ['#EF4444', '#F59E0B', '#10B981', '#64748B'],
+        borderWidth: 2,
+        borderColor: '#fff'
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+  });
+
+  new Chart(document.getElementById('parcelStatusChart'), {
+    type: 'pie',
+    data: {
+      labels: {{ parcel_status_labels_json|safe }},
+      datasets: [{
+        data: {{ parcel_status_counts_json|safe }},
+        backgroundColor: ['#1D4ED8', '#DC2626', '#16A34A', '#F59E0B'],
+        borderWidth: 2,
+        borderColor: '#fff'
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+  });
+});
+</script>
+{% endblock %}

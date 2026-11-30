@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Land Records Registry | GeoSync{% endblock %}
+{% block page_heading %}Consolidated Land Records Registry{% endblock %}
+{% block page_subheading %}Search, filter, inspect, and manage harmonized urban land parcel records (synthetic demo data){% endblock %}
+
+{% block content %}
+<div class="gs-card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Search Parcel / Survey / Ward</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="e.g., GS-PHG-101 or KH-12">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Land Use</label>
+      <select name="land_use" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for val, label in land_use_choices %}
+          <option value="{{ val }}" {% if selected_land_use == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Source Dataset</label>
+      <select name="source" class="form-select form-select-sm">
+        <option value="">All Sources</option>
+        {% for ds in datasets %}
+          <option value="{{ ds.id }}" {% if selected_source == ds.id|stringformat:"s" %}selected{% endif %}>{{ ds.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-sm gs-btn-navy flex-grow-1">
+        <i class="bi bi-search me-1"></i>Filter
+      </button>
+      <a href="{% url 'landrecords:list' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div class="small text-muted">Showing <strong>{{ total_matching }}</strong> matching consolidated parcel(s)</div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'datasets:export_csv' %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+    <a href="{% url 'datasets:export_geojson' %}" class="btn btn-sm btn-outline-success"><i class="bi bi-filetype-json me-1"></i>GeoJSON</a>
+    <a href="{% url 'landrecords:create' %}" class="btn btn-sm gs-btn-navy"><i class="bi bi-plus-lg me-1"></i>Add Parcel</a>
+  </div>
+</div>
+
+<div class="gs-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table gs-table mb-0">
+      <thead>
+        <tr>
+          <th>Parcel ID</th>
+          <th>Survey No.</th>
+          <th>Area (m²)</th>
+          <th>Land Use</th>
+          <th>Coordinates (Lat, Lon)</th>
+          <th>Source Dataset</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in page_obj %}
+          <tr>
+            <td>
+              <a href="{% url 'landrecords:detail' p.pk %}" class="fw-bold text-decoration-none text-navy">{{ p.parcel_id }}</a>
+              <div class="text-muted" style="font-size: 0.74rem;">{{ p.ward_or_zone|default:"Demo Urban Sector" }}</div>
+            </td>
+            <td>{{ p.survey_number|default:"—" }}</td>
+            <td class="fw-semibold">{{ p.land_area_sqm|default:"—" }}</td>
+            <td><span class="badge badge-soft-navy">{{ p.land_use_type }}</span></td>
+            <td class="small">
+              {% if p.latitude and p.longitude %}
+                <code>{{ p.latitude|floatformat:4 }}, {{ p.longitude|floatformat:4 }}</code>
+              {% else %}
+                <span class="text-danger">Missing</span>
+              {% endif %}
+            </td>
+            <td class="small">{{ p.source_dataset.source_name|default:"Manual Entry" }}</td>
+            <td>
+              {% if p.verification_status == 'Harmonized' or p.verification_status == 'Manually Verified' %}
+                <span class="badge badge-soft-success">{{ p.verification_status }}</span>
+              {% elif p.verification_status == 'Conflict Flagged' %}
+                <span class="badge badge-soft-danger">{{ p.verification_status }}</span>
+              {% else %}
+                <span class="badge badge-soft-warning">{{ p.verification_status }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1">
+                <a href="{% url 'landrecords:detail' p.pk %}" class="btn btn-sm btn-outline-primary" title="Inspect"><i class="bi bi-eye"></i></a>
+                <a href="{% url 'landrecords:edit' p.pk %}" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                <form method="post" action="{% url 'landrecords:delete' p.pk %}" onsubmit="return confirm('Delete parcel {{ p.parcel_id }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center py-5 text-muted">No land parcel records match your search criteria.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="p-3 border-top d-flex justify-content-between align-items-center bg-light">
+      <div class="small text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&land_use={{ selected_land_use }}&status={{ selected_status }}&source={{ selected_source }}">Previous</a></li>
+          {% endif %}
+          {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+              <a class="page-link" href="?page={{ num }}&q={{ query }}&land_use={{ selected_land_use }}&status={{ selected_status }}&source={{ selected_source }}">{{ num }}</a>
+            </li>
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&land_use={{ selected_land_use }}&status={{ selected_status }}&source={{ selected_source }}">Next</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

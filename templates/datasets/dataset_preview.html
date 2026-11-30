@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Preview: {{ dataset.name }} | GeoSync{% endblock %}
+{% block page_heading %}Dataset Preview: {{ dataset.name }}{% endblock %}
+{% block page_subheading %}Source: {{ dataset.source_name }} ({{ dataset.source_type }}) &middot; {{ dataset.record_count }} records{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <a href="{% url 'datasets:list' %}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back to Datasets
+  </a>
+  <form method="post" action="{% url 'datasets:harmonize' %}">
+    {% csrf_token %}
+    <input type="hidden" name="dataset_ids" value="{{ dataset.id }}">
+    <button type="submit" class="btn btn-sm gs-btn-navy">
+      <i class="bi bi-diagram-3-fill me-1"></i>Harmonize This Dataset
+    </button>
+  </form>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="gs-card p-3 p-md-4 h-100">
+      <h6 class="fw-bold mb-2">Detected Schema Column Mapping</h6>
+      <p class="small text-muted mb-3">Raw source columns mapped to GeoSync's standardized schema:</p>
+      {% if dataset.column_mapping_json %}
+        <div class="d-flex flex-wrap gap-2">
+          {% for canonical, source_col in dataset.column_mapping_json.items %}
+            <span class="badge badge-soft-info px-2 py-2">
+              <strong>{{ canonical }}</strong> &larr; <code>{{ source_col }}</code>
+            </span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-muted small">No column mapping detected.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="gs-card p-3 p-md-4 h-100">
+      <h6 class="fw-bold mb-2">Validation Status &amp; Logs</h6>
+      <div class="mb-2">
+        <span class="badge {% if dataset.status == 'HARMONIZED' %}badge-soft-success{% elif dataset.status == 'VALIDATED' %}badge-soft-info{% else %}badge-soft-danger{% endif %}">
+          {{ dataset.status }}
+        </span>
+      </div>
+      <p class="small text-muted mb-2">{{ dataset.validation_notes }}</p>
+      {% for log in logs|slice:":3" %}
+        <div class="small text-muted border-top pt-1 mt-1">
+          <strong>{{ log.step_name }}:</strong> {{ log.message }}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="gs-card overflow-hidden">
+  <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+    <h6 class="fw-bold mb-0">Raw Record Preview (First 25 Rows)</h6>
+    <span class="small text-muted">{{ dataset.record_count }} total rows in file</span>
+  </div>
+  {% if preview.error %}
+    <div class="p-4 text-danger small">Preview error: {{ preview.error }}</div>
+  {% elif preview.rows %}
+    <div class="table-responsive">
+      <table class="table gs-table table-sm mb-0">
+        <thead>
+          <tr>
+            {% for col in preview.columns %}
+              <th>{{ col }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in preview.rows %}
+            <tr>
+              {% for col, val in row.items %}
+                <td>{{ val|default:"—" }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4 text-center text-muted small">No records available to preview.</div>
+  {% endif %}
+</div>
+{% endblock %}

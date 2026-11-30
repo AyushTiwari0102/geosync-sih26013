@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}Dataset Management | GeoSync{% endblock %}
+{% block page_heading %}Dataset Management &amp; Upload History{% endblock %}
+{% block page_subheading %}Inspect ingested CSV and GeoJSON files, validation status, and schema mappings{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div class="text-muted small">Showing <strong>{{ datasets.count }}</strong> uploaded geospatial dataset(s)</div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'datasets:harmonize' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-diagram-3 me-1"></i>Harmonize Selected
+    </a>
+    <a href="{% url 'datasets:upload' %}" class="btn gs-btn-navy btn-sm">
+      <i class="bi bi-cloud-arrow-up me-1"></i>Upload Dataset
+    </a>
+  </div>
+</div>
+
+<div class="gs-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table gs-table mb-0">
+      <thead>
+        <tr>
+          <th>Dataset Name</th>
+          <th>Source Provider</th>
+          <th>Format</th>
+          <th>Records</th>
+          <th>Status</th>
+          <th>Uploaded By</th>
+          <th>Uploaded At</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ds in datasets %}
+          <tr>
+            <td>
+              <a href="{% url 'datasets:preview' ds.pk %}" class="fw-semibold text-decoration-none text-navy">{{ ds.name }}</a>
+              <div class="text-muted small">{{ ds.validation_notes|truncatechars:65 }}</div>
+            </td>
+            <td>{{ ds.source_name }}</td>
+            <td><span class="badge badge-soft-navy">{{ ds.source_type }}</span></td>
+            <td class="fw-semibold">{{ ds.record_count }}</td>
+            <td>
+              {% if ds.status == 'HARMONIZED' %}
+                <span class="badge badge-soft-success">Harmonized</span>
+              {% elif ds.status == 'VALIDATED' %}
+                <span class="badge badge-soft-info">Validated</span>
+              {% elif ds.status == 'FAILED' %}
+                <span class="badge badge-soft-danger">Failed</span>
+              {% else %}
+                <span class="badge badge-soft-warning">{{ ds.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="small">{{ ds.uploaded_by.username }}</td>
+            <td class="small text-muted">{{ ds.uploaded_at|date:"d M Y, H:i" }}</td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1">
+                <a href="{% url 'datasets:preview' ds.pk %}" class="btn btn-sm btn-outline-primary" title="Preview">
+                  <i class="bi bi-eye"></i> Preview
+                </a>
+                <form method="post" action="{% url 'datasets:delete' ds.pk %}" onsubmit="return confirm('Delete dataset {{ ds.name }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">
+              No datasets found. <a href="{% url 'datasets:upload' %}">Upload your first CSV or GeoJSON dataset</a>.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

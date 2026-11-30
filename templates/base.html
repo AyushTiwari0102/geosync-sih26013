@@ -1,0 +1,157 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}GeoSync Workspace{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="{% static 'css/geosync.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="gs-shell">
+    <!-- Sidebar -->
+    <aside class="gs-sidebar" id="gsSidebar">
+      <a href="{% url 'dashboard:home' %}" class="gs-sidebar-brand">
+        <img src="{% static 'img/geosync-logo.svg' %}" alt="GeoSync Logo">
+        <div>
+          <div class="gs-brand-title">GeoSync</div>
+          <div class="gs-brand-sub">SIH26013 GIS Suite</div>
+        </div>
+      </a>
+
+      <div class="gs-nav-section">Core Platform</div>
+      <ul class="gs-nav">
+        <li>
+          <a href="{% url 'dashboard:index' %}" class="gs-nav-link {% if request.resolver_match.url_name == 'index' and request.resolver_match.app_name == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-1x2-fill"></i> Dashboard
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'landrecords:map' %}" class="gs-nav-link {% if request.resolver_match.url_name == 'map' %}active{% endif %}">
+            <i class="bi bi-geo-alt-fill"></i> Interactive GIS Map
+          </a>
+        </li>
+      </ul>
+
+      <div class="gs-nav-section">Data Ingestion &amp; Engine</div>
+      <ul class="gs-nav">
+        <li>
+          <a href="{% url 'datasets:upload' %}" class="gs-nav-link {% if request.resolver_match.url_name == 'upload' %}active{% endif %}">
+            <i class="bi bi-cloud-arrow-up-fill"></i> Upload Dataset
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'datasets:list' %}" class="gs-nav-link {% if request.resolver_match.app_name == 'datasets' and request.resolver_match.url_name in 'list,preview' %}active{% endif %}">
+            <i class="bi bi-folder2-open"></i> Dataset Management
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'datasets:harmonize' %}" class="gs-nav-link {% if request.resolver_match.url_name == 'harmonize' %}active{% endif %}">
+            <i class="bi bi-diagram-3-fill"></i> Harmonization Engine
+          </a>
+        </li>
+      </ul>
+
+      <div class="gs-nav-section">Land Registry &amp; Audit</div>
+      <ul class="gs-nav">
+        <li>
+          <a href="{% url 'landrecords:list' %}" class="gs-nav-link {% if request.resolver_match.app_name == 'landrecords' and request.resolver_match.url_name in 'list,detail,create,edit' %}active{% endif %}">
+            <i class="bi bi-layers-fill"></i> Land Records
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'landrecords:conflicts' %}" class="gs-nav-link {% if 'conflict' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="bi bi-exclamation-triangle-fill"></i> Conflict Detection
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'dashboard:reports' %}" class="gs-nav-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}">
+            <i class="bi bi-bar-chart-line-fill"></i> Reports &amp; Analytics
+          </a>
+        </li>
+      </ul>
+
+      <div class="gs-nav-section">Administration</div>
+      <ul class="gs-nav">
+        <li>
+          <a href="{% url 'accounts:profile' %}" class="gs-nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+            <i class="bi bi-person-badge-fill"></i> Profile &amp; Session
+          </a>
+        </li>
+        {% if user.is_staff %}
+        <li>
+          <a href="/admin/" class="gs-nav-link" target="_blank">
+            <i class="bi bi-shield-lock-fill"></i> Django Admin
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+
+      <div class="gs-sidebar-footer">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-white fw-semibold small">{{ user.get_full_name|default:user.username }}</div>
+            <div class="text-info" style="font-size: 0.72rem;">
+              {{ request.session.user_role|default:user.profile.role|default:"GIS Analyst" }}
+            </div>
+          </div>
+          <a href="{% url 'accounts:logout' %}" class="btn btn-sm btn-outline-light" title="Logout" data-bs-toggle="tooltip">
+            <i class="bi bi-box-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="gs-main">
+      <header class="gs-topbar">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-sm btn-outline-secondary d-lg-none" id="gsSidebarToggle">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h5 class="mb-0 fw-bold text-navy">{% block page_heading %}GeoSync Workspace{% endblock %}</h5>
+            <div class="text-muted" style="font-size: 0.76rem;">
+              {% block page_subheading %}Multi-Source Urban Geospatial Data Harmonization (SIH26013){% endblock %}
+            </div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge rounded-pill badge-soft-info px-3 py-2 d-none d-md-inline-flex align-items-center gap-1">
+            <i class="bi bi-info-circle"></i> Synthetic Sample Data Mode
+          </span>
+          <a href="{% url 'datasets:upload' %}" class="btn btn-sm gs-btn-navy">
+            <i class="bi bi-plus-lg me-1"></i> Upload Dataset
+          </a>
+        </div>
+      </header>
+
+      <div class="gs-content">
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{% static 'js/geosync.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

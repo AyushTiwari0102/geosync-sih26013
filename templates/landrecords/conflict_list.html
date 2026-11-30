@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Conflict Detection | GeoSync{% endblock %}
+{% block page_heading %}Conflict Detection &amp; Resolution Queue{% endblock %}
+{% block page_subheading %}Review duplicate parcel IDs, missing fields, invalid coordinates, and cross-source discrepancies{% endblock %}
+
+{% block content %}
+<div class="gs-demo-banner mb-4">
+  <i class="bi bi-info-circle me-1"></i>
+  <strong>Technical Reconciliation Only:</strong> Resolving a conflict marks a data discrepancy as reviewed for geospatial harmonization; it does not constitute legal verification of land ownership.
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="gs-card p-3">
+      <div class="small text-muted">Total Detected</div>
+      <div class="fs-4 fw-bold text-navy">{{ summary.total }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="gs-card p-3">
+      <div class="small text-muted">Open Conflicts</div>
+      <div class="fs-4 fw-bold text-danger">{{ summary.open }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="gs-card p-3">
+      <div class="small text-muted">High / Critical Open</div>
+      <div class="fs-4 fw-bold text-warning">{{ summary.critical_high }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="gs-card p-3">
+      <div class="small text-muted">Resolved</div>
+      <div class="fs-4 fw-bold text-success">{{ summary.resolved }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="gs-card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Search Parcel / Description</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="e.g., GS-PHG-104">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Conflict Type</label>
+      <select name="type" class="form-select form-select-sm">
+        <option value="">All Types</option>
+        {% for val, label in conflict_type_choices %}
+          <option value="{{ val }}" {% if selected_type == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Severity</label>
+      <select name="severity" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for val, label in severity_choices %}
+          <option value="{{ val }}" {% if selected_severity == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-sm gs-btn-navy flex-grow-1">Filter</button>
+      <a href="{% url 'landrecords:conflicts' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="gs-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table gs-table mb-0">
+      <thead>
+        <tr>
+          <th>Parcel ID</th>
+          <th>Conflict Type</th>
+          <th>Severity</th>
+          <th>Description</th>
+          <th>Source Dataset</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in page_obj %}
+          <tr>
+            <td class="fw-bold text-navy">{{ c.parcel_identifier }}</td>
+            <td><span class="badge badge-soft-navy">{{ c.get_conflict_type_display }}</span></td>
+            <td>
+              {% if c.severity == 'CRITICAL' or c.severity == 'HIGH' %}
+                <span class="badge badge-soft-danger">{{ c.severity }}</span>
+              {% elif c.severity == 'MEDIUM' %}
+                <span class="badge badge-soft-warning">{{ c.severity }}</span>
+              {% else %}
+                <span class="badge badge-soft-info">{{ c.severity }}</span>
+              {% endif %}
+            </td>
+            <td class="small">{{ c.description|truncatechars:95 }}</td>
+            <td class="small">{{ c.dataset.source_name|default:"Multi-Source" }}</td>
+            <td>
+              {% if c.status == 'RESOLVED' %}
+                <span class="badge badge-soft-success">Resolved</span>
+              {% elif c.status == 'OPEN' %}
+                <span class="badge badge-soft-danger">Open</span>
+              {% else %}
+                <span class="badge badge-soft-warning">{{ c.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'landrecords:conflict_resolve' c.pk %}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-check2-square me-1"></i>Review
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center py-5 text-muted">No conflicts found matching your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

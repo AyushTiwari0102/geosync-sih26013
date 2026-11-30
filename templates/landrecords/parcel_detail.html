@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Parcel {{ parcel.parcel_id }} | GeoSync{% endblock %}
+{% block page_heading %}Parcel Record: {{ parcel.parcel_id }}{% endblock %}
+{% block page_subheading %}Detailed harmonized attributes, spatial preview, and associated conflict audit{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <a href="{% url 'landrecords:list' %}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back to Land Records
+  </a>
+  <div class="d-flex gap-2">
+    <a href="{% url 'landrecords:edit' parcel.pk %}" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-pencil me-1"></i>Edit Parcel
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="gs-card p-4 mb-4">
+      <h6 class="fw-bold mb-3">Standardized Attributes</h6>
+      <table class="table table-sm small mb-0">
+        <tr><th class="text-muted w-40">Parcel ID</th><td class="fw-bold">{{ parcel.parcel_id }}</td></tr>
+        <tr><th class="text-muted">Survey Number</th><td>{{ parcel.survey_number|default:"—" }}</td></tr>
+        <tr><th class="text-muted">Land Area (m²)</th><td>{{ parcel.land_area_sqm|default:"—" }}</td></tr>
+        <tr><th class="text-muted">Land Use Type</th><td><span class="badge badge-soft-navy">{{ parcel.land_use_type }}</span></td></tr>
+        <tr><th class="text-muted">Ward / Zone</th><td>{{ parcel.ward_or_zone|default:"—" }}</td></tr>
+        <tr><th class="text-muted">Synthetic Reference</th><td>{{ parcel.owner_reference|default:"—" }}</td></tr>
+        <tr><th class="text-muted">Latitude / Longitude</th><td><code>{{ parcel.latitude|default:"N/A" }}, {{ parcel.longitude|default:"N/A" }}</code></td></tr>
+        <tr><th class="text-muted">Primary Source</th><td>{{ parcel.source_dataset.name|default:"Manual Entry" }}</td></tr>
+        <tr><th class="text-muted">Verification Status</th><td><span class="badge badge-soft-info">{{ parcel.verification_status }}</span></td></tr>
+      </table>
+      <div class="mt-3 p-2 bg-light rounded small text-muted">
+        <i class="bi bi-info-circle me-1"></i> Synthetic demonstration record only; does not represent legal land ownership.
+      </div>
+    </div>
+
+    <div class="gs-card p-4">
+      <h6 class="fw-bold mb-3">Flagged Conflicts ({{ conflicts.count }})</h6>
+      {% for c in conflicts %}
+        <div class="border rounded-3 p-3 mb-2 small">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong>{{ c.get_conflict_type_display }}</strong>
+            <span class="badge {% if c.status == 'RESOLVED' %}badge-soft-success{% else %}badge-soft-danger{% endif %}">{{ c.get_status_display }}</span>
+          </div>
+          <div class="text-muted mb-2">{{ c.description }}</div>
+          <a href="{% url 'landrecords:conflict_resolve' c.pk %}" class="btn btn-sm btn-outline-primary">Review &amp; Resolve</a>
+        </div>
+      {% empty %}
+        <div class="text-muted small">No conflicts linked to this parcel.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="gs-card p-4 h-100">
+      <h6 class="fw-bold mb-2">Parcel Spatial Location (Demonstration Coordinates)</h6>
+      <div id="parcelDetailMap" style="height: 400px; width: 100%; border: 1px solid #E2E8F0; border-radius: 0.75rem;"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const lat = {{ parcel.latitude|default:"31.2240" }};
+  const lon = {{ parcel.longitude|default:"75.7700" }};
+  const map = L.map('parcelDetailMap').setView([lat, lon], 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  {% if parcel.geojson_geometry %}
+    const geom = {{ parcel.geojson_geometry|safe }};
+    const layer = L.geoJSON(geom, { style: { color: '#1D4ED8', weight: 2.5, fillOpacity: 0.3 } }).addTo(map);
+    layer.bindPopup('<strong>{{ parcel.parcel_id }}</strong><br>{{ parcel.land_use_type }}').openPopup();
+    try { map.fitBounds(layer.getBounds(), { maxZoom: 17 }); } catch(e) {}
+  {% elif parcel.has_valid_coordinates %}
+    L.marker([lat, lon]).addTo(map).bindPopup('<strong>{{ parcel.parcel_id }}</strong><br>{{ parcel.land_use_type }}').openPopup();
+  {% endif %}
+});
+</script>
+{% endblock %}

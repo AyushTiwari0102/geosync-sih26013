@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | GeoSync{% endblock %}
+{% block page_heading %}Geospatial Operations Dashboard{% endblock %}
+{% block page_subheading %}Real-time overview of ingested datasets, harmonized parcels, and conflict queues{% endblock %}
+
+{% block content %}
+<div class="gs-demo-banner mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <i class="bi bi-shield-exclamation me-1"></i>
+    <strong>Demonstration Disclaimer:</strong> All datasets, parcel identifiers, and geographic coordinates shown are synthetic sample data generated for academic SIH26013 evaluation. They do not represent official government records or legal ownership.
+  </div>
+  <a href="{% url 'datasets:harmonize' %}" class="btn btn-sm btn-primary fw-semibold">
+    <i class="bi bi-play-fill me-1"></i>Run Harmonization
+  </a>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-3 col-sm-6">
+    <div class="gs-card gs-stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="gs-stat-label">Uploaded Datasets</div>
+          <div class="gs-stat-value mt-1">{{ total_datasets }}</div>
+          <div class="small text-muted mt-1">CSV &amp; GeoJSON sources</div>
+        </div>
+        <div class="gs-stat-icon bg-primary bg-opacity-10 text-primary">
+          <i class="bi bi-database-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-sm-6">
+    <div class="gs-card gs-stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="gs-stat-label">Consolidated Parcels</div>
+          <div class="gs-stat-value mt-1">{{ total_parcels }}</div>
+          <div class="small text-success mt-1">{{ harmonized_clean }} verified / clean</div>
+        </div>
+        <div class="gs-stat-icon bg-info bg-opacity-10 text-info">
+          <i class="bi bi-layers-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-sm-6">
+    <div class="gs-card gs-stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="gs-stat-label">Processed Records</div>
+          <div class="gs-stat-value mt-1">{{ processed_records }}</div>
+          <div class="small text-muted mt-1">
+            {% if latest_job %}Latest success: {{ latest_job.success_rate }}%{% else %}Awaiting pipeline{% endif %}
+          </div>
+        </div>
+        <div class="gs-stat-icon bg-success bg-opacity-10 text-success">
+          <i class="bi bi-cpu-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-sm-6">
+    <div class="gs-card gs-stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="gs-stat-label">Open Conflicts</div>
+          <div class="gs-stat-value mt-1 text-danger">{{ open_conflicts }}</div>
+          <div class="small text-muted mt-1">{{ total_conflicts }} total detected</div>
+        </div>
+        <div class="gs-stat-icon bg-danger bg-opacity-10 text-danger">
+          <i class="bi bi-exclamation-octagon-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Map Preview & Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="gs-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Interactive Map Preview (Synthetic Urban Sector)</h6>
+          <small class="text-muted">Click any parcel marker or boundary to inspect attributes</small>
+        </div>
+        <a href="{% url 'landrecords:map' %}" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-arrows-fullscreen me-1"></i>Full GIS Map
+        </a>
+      </div>
+      <div id="dashboardMapPreview" style="height: 330px; width: 100%; border: 1px solid #E2E8F0; border-radius: 0.75rem;"></div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="gs-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <h6 class="fw-bold mb-1">Land Use Distribution</h6>
+        <small class="text-muted d-block mb-3">Standardized parcel categories across consolidated registry</small>
+        <div style="height: 250px;">
+          <canvas id="landUseChart"></canvas>
+        </div>
+      </div>
+      {% if latest_job %}
+      <div class="mt-3 pt-3 border-top d-flex justify-content-between small">
+        <span class="text-muted">Latest Job: <strong>{{ latest_job.job_code }}</strong></span>
+        <span class="badge badge-soft-success">{{ latest_job.consolidated_records }} consolidated</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Source Statistics Chart & Recent Activity -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="gs-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Records Ingested by Data Source</h6>
+          <small class="text-muted">Raw record volume per uploaded dataset</small>
+        </div>
+        <a href="{% url 'dashboard:reports' %}" class="btn btn-sm btn-outline-secondary">Analytics</a>
+      </div>
+      <div style="height: 250px;">
+        <canvas id="sourceVolumeChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="gs-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Recent Processing Activity</h6>
+          <small class="text-muted">Latest validation, harmonization, and conflict resolution events</small>
+        </div>
+        <a href="{% url 'datasets:harmonize' %}" class="btn btn-sm btn-outline-secondary">All Logs</a>
+      </div>
+      <div class="list-group list-group-flush small">
+        {% for log in recent_logs %}
+          <div class="list-group-item px-0 py-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="fw-semibold text-navy">
+                {% if log.level == 'SUCCESS' %}
+                  <i class="bi bi-check-circle-fill text-success me-1"></i>
+                {% elif log.level == 'ERROR' %}
+                  <i class="bi bi-x-circle-fill text-danger me-1"></i>
+                {% elif log.level == 'WARNING' %}
+                  <i class="bi bi-exclamation-circle-fill text-warning me-1"></i>
+                {% else %}
+                  <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                {% endif %}
+                {{ log.step_name }}
+              </span>
+              <span class="text-muted" style="font-size: 0.74rem;">{{ log.created_at|date:"d M, H:i" }}</span>
+            </div>
+            <div class="text-muted mt-1">{{ log.message|truncatechars:110 }}</div>
+          </div>
+        {% empty %}
+          <div class="text-muted py-4 text-center">No processing activity recorded yet. Upload datasets to begin.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Land Use Chart
+  const luLabels = {{ land_use_labels_json|safe }};
+  const luCounts = {{ land_use_counts_json|safe }};
+  const luCtx = document.getElementById('landUseChart');
+  if (luCtx && luLabels.length) {
+    new Chart(luCtx, {
+      type: 'doughnut',
+      data: {
+        labels: luLabels,
+        datasets: [{
+          data: luCounts,
+          backgroundColor: ['#0B1F3A', '#1D4ED8', '#0EA5E9', '#10B981', '#F59E0B', '#6366F1', '#64748B'],
+          borderWidth: 2,
+          borderColor: '#FFFFFF'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } }
+      }
+    });
+  }
+
+  // Source Volume Bar Chart
+  const srcLabels = {{ source_labels_json|safe }};
+  const srcCounts = {{ source_counts_json|safe }};
+  const srcCtx = document.getElementById('sourceVolumeChart');
+  if (srcCtx && srcLabels.length) {
+    new Chart(srcCtx, {
+      type: 'bar',
+      data: {
+        labels: srcLabels,
+        datasets: [{
+          label: 'Records',
+          data: srcCounts,
+          backgroundColor: '#1C4172',
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  // Leaflet Dashboard Map Preview
+  const mapEl = document.getElementById('dashboardMapPreview');
+  if (mapEl && typeof L !== 'undefined') {
+    const map = L.map('dashboardMapPreview').setView([31.2240, 75.7700], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const features = {{ map_features_json|safe }};
+    const bounds = [];
+    features.forEach(item => {
+      const color = item.status === 'Conflict Flagged' ? '#DC2626' : (item.status === 'Manually Verified' ? '#16A34A' : '#1D4ED8');
+      const popupHtml = `
+        <div class="small">
+          <strong>${item.parcel_id}</strong> (${item.survey_number})<br>
+          Use: ${item.land_use_type}<br>
+          Area: ${item.land_area_sqm ? item.land_area_sqm + ' m²' : 'N/A'}<br>
+          Status: <strong>${item.status}</strong>
+        </div>`;
+      if (item.geometry && (item.geometry.type === 'Polygon' || item.geometry.type === 'MultiPolygon')) {
+        const layer = L.geoJSON(item.geometry, {
+          style: { color: color, weight: 2, fillOpacity: 0.25 }
+        }).bindPopup(popupHtml).addTo(map);
+        bounds.push(layer.getBounds());
+      } else {
+        const marker = L.circleMarker([item.lat, item.lon], {
+          radius: 7, color: '#fff', weight: 1.5, fillColor: color, fillOpacity: 0.9
+        }).bindPopup(popupHtml).addTo(map);
+        bounds.push([item.lat, item.lon]);
+      }
+    });
+    if (bounds.length) {
+      try {
+        map.fitBounds(L.latLngBounds(features.map(f => [f.lat, f.lon])), { padding: [25, 25], maxZoom: 15 });
+      } catch (e) {}
+    }
+  }
+});
+</script>
+{% endblock %}

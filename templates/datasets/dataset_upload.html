@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Dataset | GeoSync{% endblock %}
+{% block page_heading %}Dataset Ingestion &amp; Validation{% endblock %}
+{% block page_subheading %}Upload multi-source CSV or GeoJSON geospatial land record files{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="gs-card p-4">
+      <h5 class="fw-bold mb-1">Upload New Geospatial Dataset</h5>
+      <p class="small text-muted mb-4">Supported formats: <code>.csv</code> (tabular parcel records) and <code>.geojson</code> / <code>.json</code> (FeatureCollection geometries).</p>
+
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Dataset Name</label>
+          {{ form.name }}
+          {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-7">
+            <label class="form-label small fw-semibold">Originating Source / Department</label>
+            {{ form.source_name }}
+            {% if form.source_name.errors %}<div class="text-danger small mt-1">{{ form.source_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Source Format</label>
+            {{ form.source_type }}
+            {% if form.source_type.errors %}<div class="text-danger small mt-1">{{ form.source_type.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Select Dataset File (Max 10 MB)</label>
+          {{ form.file }}
+          {% if form.file.errors %}<div class="text-danger small mt-1">{{ form.file.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">Description &amp; Notes</label>
+          {{ form.description }}
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn gs-btn-navy px-4">
+            <i class="bi bi-cloud-upload me-1"></i> Upload &amp; Validate File
+          </button>
+          <a href="{% url 'datasets:list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="gs-card p-4 mb-4">
+      <h6 class="fw-bold mb-2"><i class="bi bi-magic text-primary me-1"></i>Automatic Schema Recognition</h6>
+      <p class="small text-muted mb-3">GeoSync's Pandas engine automatically maps heterogeneous column aliases to a standard urban parcel schema:</p>
+      <ul class="small text-muted mb-0 ps-3">
+        <li><strong>Parcel ID:</strong> <code>parcel_id</code>, <code>plot_id</code>, <code>ulpin</code>, <code>pid</code></li>
+        <li><strong>Survey Number:</strong> <code>survey_no</code>, <code>khasra_no</code>, <code>plot_no</code></li>
+        <li><strong>Area (m²):</strong> <code>area_sqm</code>, <code>area_sqft</code>, <code>area_acres</code> (auto-converted)</li>
+        <li><strong>Land Use:</strong> <code>land_use</code>, <code>zone_type</code>, <code>usage</code></li>
+        <li><strong>Coordinates:</strong> <code>latitude/lat</code>, <code>longitude/lon/lng</code> or GeoJSON centroids</li>
+      </ul>
+    </div>
+
+    <div class="gs-card p-4">
+      <h6 class="fw-bold mb-3">Recent Uploads</h6>
+      {% for ds in recent_datasets %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+          <div>
+            <a href="{% url 'datasets:preview' ds.pk %}" class="fw-semibold text-decoration-none">{{ ds.name }}</a>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ ds.source_name }} &middot; {{ ds.record_count }} rows</div>
+          </div>
+          <span class="badge {% if ds.status == 'HARMONIZED' %}badge-soft-success{% elif ds.status == 'VALIDATED' %}badge-soft-info{% else %}badge-soft-warning{% endif %}">
+            {{ ds.status }}
+          </span>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No datasets uploaded yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+
+{% block title %}Interactive GIS Map | GeoSync{% endblock %}
+{% block page_heading %}Interactive Geospatial Map{% endblock %}
+{% block page_subheading %}OpenStreetMap &amp; GeoJSON layer visualization of harmonized urban land parcels{% endblock %}
+
+{% block content %}
+<div class="gs-demo-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <i class="bi bi-geo-alt-fill me-1"></i>
+    <strong>Sample Demonstration Coordinates:</strong> Parcel polygons and centroid markers below use synthetic urban demonstration data around Phagwara / Punjab for SIH26013 visualization.
+  </div>
+  <div class="small fw-semibold">
+    {{ total_mapped }} Mapped Parcels &middot; {{ polygon_count }} GeoJSON Polygons &middot; {{ conflict_count }} Conflict Flagged
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Layer Controls & Legend Panel -->
+  <div class="col-lg-3">
+    <div class="gs-card p-3 mb-3">
+      <h6 class="fw-bold mb-2"><i class="bi bi-layers me-1 text-primary"></i>Dataset Layers</h6>
+      <div id="layerControls" class="small">
+        <div class="form-check mb-2">
+          <input class="form-check-input layer-status-toggle" type="checkbox" value="Harmonized" id="toggleHarmonized" checked>
+          <label class="form-check-label" for="toggleHarmonized">Harmonized Parcels</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input layer-status-toggle" type="checkbox" value="Manually Verified" id="toggleVerified" checked>
+          <label class="form-check-label" for="toggleVerified">Manually Verified</label>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input layer-status-toggle" type="checkbox" value="Conflict Flagged" id="toggleConflict" checked>
+          <label class="form-check-label" for="toggleConflict">Conflict Flagged</label>
+        </div>
+      </div>
+
+      <hr>
+      <h6 class="fw-bold mb-2"><i class="bi bi-folder2 me-1 text-primary"></i>Source Datasets</h6>
+      <div id="sourceFilters" class="small">
+        {% for ds in datasets %}
+          <div class="form-check mb-2">
+            <input class="form-check-input source-toggle" type="checkbox" value="{{ ds.id }}" id="src_{{ ds.id }}" checked>
+            <label class="form-check-label" for="src_{{ ds.id }}">
+              {{ ds.source_name }} <span class="text-muted">({{ ds.source_type }})</span>
+            </label>
+          </div>
+        {% empty %}
+          <div class="text-muted">No datasets loaded.</div>
+        {% endfor %}
+      </div>
+
+      <button id="fitAllBoundsBtn" class="btn btn-sm gs-btn-navy w-100 mt-3">
+        <i class="bi bi-arrows-angle-expand me-1"></i>Zoom to All Parcels
+      </button>
+    </div>
+
+    <div class="gs-card p-3">
+      <h6 class="fw-bold mb-2"><i class="bi bi-palette me-1 text-primary"></i>Map Legend</h6>
+      <div class="small d-flex flex-column gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span style="width:14px;height:14px;background:#1D4ED8;border-radius:3px;display:inline-block;"></span>
+          <span>Harmonized (Clean)</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span style="width:14px;height:14px;background:#16A34A;border-radius:3px;display:inline-block;"></span>
+          <span>Manually Verified</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span style="width:14px;height:14px;background:#DC2626;border-radius:3px;display:inline-block;"></span>
+          <span>Conflict Flagged</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span style="width:14px;height:14px;border:2px solid #0B1F3A;background:rgba(14,165,233,0.25);display:inline-block;"></span>
+          <span>GeoJSON Polygon Boundary</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet Interactive Map -->
+  <div class="col-lg-9">
+    <div class="gs-card p-2">
+      <div id="gisInteractiveMap" style="height: 600px; width: 100%; border-radius: 0.7rem;"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const map = L.map('gisInteractiveMap').setView([31.2240, 75.7700], 13);
+
+  const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const satelliteLike = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap &copy; CARTO'
+  });
+
+  const polygonGroup = L.layerGroup().addTo(map);
+  const markerGroup = L.layerGroup().addTo(map);
+
+  L.control.layers(
+    { 'OpenStreetMap': osmLayer, 'Carto Light GIS': satelliteLike },
+    { 'GeoJSON Parcel Polygons': polygonGroup, 'Centroid Point Markers': markerGroup }
+  ).addTo(map);
+
+  let allFeatures = [];
+
+  function getStatusColor(status) {
+    if (status === 'Conflict Flagged') return '#DC2626';
+    if (status === 'Manually Verified') return '#16A34A';
+    return '#1D4ED8';
+  }
+
+  function renderLayers() {
+    polygonGroup.clearLayers();
+    markerGroup.clearLayers();
+
+    const activeStatuses = new Set(
+      Array.from(document.querySelectorAll('.layer-status-toggle:checked')).map(el => el.value)
+    );
+    const activeSources = new Set(
+      Array.from(document.querySelectorAll('.source-toggle:checked')).map(el => parseInt(el.value, 10))
+    );
+
+    const boundsList = [];
+
+    allFeatures.forEach(feat => {
+      const p = feat.properties;
+      if (!activeStatuses.has(p.verification_status)) return;
+      if (p.source_id && activeSources.size > 0 && !activeSources.has(p.source_id)) return;
+
+      const color = getStatusColor(p.verification_status);
+      const popupHtml = `
+        <div style="min-width: 210px;">
+          <div class="fw-bold text-navy mb-1">${p.parcel_id}</div>
+          <div class="small"><strong>Survey No:</strong> ${p.survey_number}</div>
+          <div class="small"><strong>Land Use:</strong> ${p.land_use_type}</div>
+          <div class="small"><strong>Area:</strong> ${p.land_area_sqm ? p.land_area_sqm + ' m²' : 'N/A'}</div>
+          <div class="small"><strong>Ward/Zone:</strong> ${p.ward_or_zone}</div>
+          <div class="small"><strong>Source:</strong> ${p.source_name}</div>
+          <div class="small mt-1"><strong>Status:</strong> <span style="color:${color};font-weight:600;">${p.verification_status}</span></div>
+          <div class="mt-2"><a href="/parcels/${p.id}/" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.75rem;">Inspect Record</a></div>
+        </div>
+      `;
+
+      if (p.is_polygon) {
+        const polyLayer = L.geoJSON(feat, {
+          style: {
+            color: color,
+            weight: 2.2,
+            fillColor: color,
+            fillOpacity: 0.28
+          }
+        }).bindPopup(popupHtml);
+        polyLayer.addTo(polygonGroup);
+        try { boundsList.push(polyLayer.getBounds()); } catch(e) {}
+      } else if (p.latitude && p.longitude) {
+        const marker = L.circleMarker([p.latitude, p.longitude], {
+          radius: 8,
+          color: '#FFFFFF',
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 0.92
+        }).bindPopup(popupHtml);
+        marker.addTo(markerGroup);
+        boundsList.push(L.latLngBounds([[p.latitude, p.longitude]]));
+      }
+    });
+
+    return boundsList;
+  }
+
+  function fitAll(boundsList) {
+    if (!boundsList || !boundsList.length) return;
+    const combined = boundsList[0];
+    for (let i = 1; i < boundsList.length; i++) {
+      combined.extend(boundsList[i]);
+    }
+    map.fitBounds(combined, { padding: [30, 30], maxZoom: 16 });
+  }
+
+  fetch("{% url 'landrecords:geojson_api' %}")
+    .then(res => res.json())
+    .then(data => {
+      allFeatures = data.features || [];
+      const b = renderLayers();
+      fitAll(b);
+    });
+
+  document.querySelectorAll('.layer-status-toggle, .source-toggle').forEach(el => {
+    el.addEventListener('change', () => renderLayers());
+  });
+
+  document.getElementById('fitAllBoundsBtn').addEventListener('click', () => {
+    const b = renderLayers();
+    fitAll(b);
+  });
+});
+</script>
+{% endblock %}
